@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Entraînement Machine Perkins</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #f5f5f5;
+            height: 100vh;
+            overflow: hidden;
+        }
+        .container {
+            background-color: white;
+            padding: 20px;
+            height: 100vh;
+            display: grid;
+            grid-template-columns: auto 1fr;
+            grid-template-rows: auto 1fr auto;
+            gap: 20px;
+        }
+        h1 {
+            color: #2c3e50;
+            text-align: center;
+            margin: 0 0 20px 0;
+            font-size: 1.5em;
+            grid-column: 1 / -1;
+        }
+        .braille-display {
+            background-color: #f0f0f0;
+            padding: 20px;
+            padding-bottom: 100px;
+            border-radius: 8px;
+            overflow-x: auto;
+            overflow-y: auto;
+            min-height: 0;
+            grid-row: 2;
+            grid-column: 1;
+            width: calc(30 * 5mm + 29 * 7.46mm + 40px);
+        }
+        .sidebar {
+            grid-row: 2;
+            grid-column: 2;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            overflow-y: auto;
+            padding-left: 20px;
+        }
+        .current-cell-section {
+            flex-shrink: 0;
+        }
+        h2 {
+            font-size: 1.1em;
+            margin: 0 0 10px 0;
+            color: #2c3e50;
+        }
+        .braille-line {
+            display: flex;
+            flex-wrap: nowrap;
+            gap: 7.46mm;
+            margin-bottom: 10mm;
+            align-items: center;
+            padding-bottom: 10mm;
+            border-bottom: 2px solid #d0d0d0;
+        }
+        .braille-line:last-child {
+            border-bottom: 2px solid #007bff;
+        }
+        .braille-cell {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            grid-template-rows: 1fr 1fr 1fr;
+            gap: 2.6mm;
+            width: 5mm;
+            height: 10mm;
+        }
+        .dot {
+            width: 2.4mm;
+            height: 2.4mm;
+            border-radius: 50%;
+            background-color: #ccc;
+        }
+        .dot.active {
+            background-color: #2c3e50;
+        }
+        .keyboard-guide {
+            display: none;
+        }
+        .key {
+            background-color: #e0e0e0;
+            padding: 8px;
+            text-align: center;
+            border-radius: 4px;
+            user-select: none;
+            font-size: 0.85em;
+        }
+        .key.active {
+            background-color: #bdc3c7;
+        }
+        .instructions {
+            display: none;
+        }
+        .braille-table {
+            grid-column: 1 / -1;
+            grid-row: 3;
+            background-color: #f9f9f9;
+            padding: 15px;
+            border-radius: 8px;
+            overflow-x: auto;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        .braille-table h3 {
+            margin: 0 0 10px 0;
+            font-size: 1em;
+            color: #2c3e50;
+        }
+        .braille-table table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9em;
+        }
+        .braille-table th {
+            background-color: #2c3e50;
+            color: white;
+            padding: 8px;
+            text-align: center;
+            border: 1px solid #ddd;
+        }
+        .braille-table td {
+            padding: 8px;
+            text-align: center;
+            border: 1px solid #ddd;
+        }
+        .braille-table tr:nth-child(even) {
+            background-color: #f2f2f2;
+        }
+        .braille-mini-cell {
+            display: inline-grid;
+            grid-template-columns: 1fr 1fr;
+            grid-template-rows: 1fr 1fr 1fr;
+            gap: 1.5mm;
+            width: 3mm;
+            height: 6mm;
+            vertical-align: middle;
+        }
+        .braille-mini-dot {
+            width: 1.2mm;
+            height: 1.2mm;
+            border-radius: 50%;
+            background-color: #ccc;
+        }
+        .braille-mini-dot.active {
+            background-color: #2c3e50;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Entraînement Machine Perkins</h1>
+        
+        <div class="braille-display" id="brailleOutput"></div>
+        
+        <div class="sidebar">
+            <div class="current-cell-section">
+                <h2>Cellule actuelle</h2>
+                <div class="braille-cell" style="grid-template-columns: 1fr;">
+                    <div class="dot" id="dot1" style="grid-column: 1; grid-row: 1">1 (F)</div>
+                    <div class="dot" id="dot2" style="grid-column: 1; grid-row: 2">2 (D)</div>
+                    <div class="dot" id="dot3" style="grid-column: 1; grid-row: 3">3 (S)</div>
+                    <div class="dot" id="dot4" style="grid-column: 2; grid-row: 1">4 (J)</div>
+                    <div class="dot" id="dot5" style="grid-column: 2; grid-row: 2">5 (K)</div>
+                    <div class="dot" id="dot6" style="grid-column: 2; grid-row: 3">6 (L)</div>
+                </div>
+            </div>
+            
+            <div class="keyboard-guide">
+                <div>
+                    <div class="key" id="key-f">F (Point 1)</div>
+                </div>
+                <div>
+                    <div class="key" id="key-d">D (Point 2)</div>
+                </div>
+                <div>
+                    <div class="key" id="key-s">S (Point 3)</div>
+                </div>
+                <div>
+                    <div class="key" id="key-j">J (Point 4)</div>
+                </div>
+                <div>
+                    <div class="key" id="key-k">K (Point 5)</div>
+                </div>
+                <div>
+                    <div class="key" id="key-l">L (Point 6)</div>
+                </div>
+                <div style="grid-column: span 2;">
+                    <div class="key" id="key-space">ESPACE</div>
+                </div>
+                <div>
+                    <div class="key" id="key-enter">ENTRÉE</div>
+                </div>
+            </div>
+            
+            <div class="instructions">
+                <h3>Instructions :</h3>
+                <p>Utilisez les touches F, D, S, J, K, L pour les points 1 à 6.</p>
+                <p>La barre espace ajoute un espace dans l'éditeur.</p>
+                <p>La touche ENTRÉE permet d'aller à la ligne suivante.</p>
+                <p>⚠️ Un bip sonore retentit au 25ème caractère pour vous avertir d'aller à la ligne.</p>
+                <p>Maximum : 30 caractères par ligne.</p>
+                <p>Les points s'affichent immédiatement quand vous appuyez sur les touches.</p>
+                <p><strong>Dimensions normées (×2) :</strong> Cellule 5×10mm | Point Ø2.4mm | Espacement 7.46mm | Interligne 10mm</p>
+            </div>
+        </div>
+        
+        <div class="braille-table">
+            <h3>Correspondance Touches Clavier ↔ Points Braille</h3>
+            <table style="margin-bottom: 20px;">
+                <thead>
+                    <tr>
+                        <th>Touche</th>
+                        <th>Point</th>
+                        <th>Position</th>
+                        <th>Touche</th>
+                        <th>Point</th>
+                        <th>Position</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td style="font-weight: bold;">F</td>
+                        <td>Point 1</td>
+                        <td>Haut gauche</td>
+                        <td style="font-weight: bold;">J</td>
+                        <td>Point 4</td>
+                        <td>Haut droit</td>
+                    </tr>
+                    <tr>
+                        <td style="font-weight: bold;">D</td>
+                        <td>Point 2</td>
+                        <td>Milieu gauche</td>
+                        <td style="font-weight: bold;">K</td>
+                        <td>Point 5</td>
+                        <td>Milieu droit</td>
+                    </tr>
+                    <tr>
+                        <td style="font-weight: bold;">S</td>
+                        <td>Point 3</td>
+                        <td>Bas gauche</td>
+                        <td style="font-weight: bold;">L</td>
+                        <td>Point 6</td>
+                        <td>Bas droit</td>
+                    </tr>
+                </tbody>
+            </table>
+            
+            <h3>Alphabet Braille Complet (64 caractères)</h3>
+            
+            <h4 style="margin-top: 15px; margin-bottom: 5px; color: #2c3e50;">Lettres de base (a-z)</h4>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Lettre</th>
+                        <th>Points</th>
+                        <th>Braille</th>
+                        <th>Lettre</th>
+                        <th>Points</th>
+                        <th>Braille</th>
+                        <th>Lettre</th>
+                        <th>Points</th>
+                        <th>Braille</th>
+                    </tr>
+                </thead>
+                <tbody id="brailleTableBody"></tbody>
+            </table>
+            
+            <h4 style="margin-top: 15px; margin-bottom: 5px; color: #2c3e50;">Lettres accentuées</h4>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Lettre</th>
+                        <th>Points</th>
+                        <th>Braille</th>
+                        <th>Lettre</th>
+                        <th>Points</th>
+                        <th>Braille</th>
+                        <th>Lettre</th>
+                        <th>Points</th>
+                        <th>Braille</th>
+                    </tr>
+                </thead>
+                <tbody id="brailleAccentTableBody"></tbody>
+            </table>
+            
+            <h4 style="margin-top: 15px; margin-bottom: 5px; color: #2c3e50;">Chiffres (0-9)</h4>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Chiffre</th>
+                        <th>Points</th>
+                        <th>Braille</th>
+                        <th>Chiffre</th>
+                        <th>Points</th>
+                        <th>Braille</th>
+                        <th>Chiffre</th>
+                        <th>Points</th>
+                        <th>Braille</th>
+                    </tr>
+                </thead>
+                <tbody id="brailleNumberTableBody"></tbody>
+            </table>
+            
+            <h4 style="margin-top: 15px; margin-bottom: 5px; color: #2c3e50;">Ponctuation et caractères spéciaux</h4>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Caractère</th>
+                        <th>Points</th>
+                        <th>Braille</th>
+                        <th>Caractère</th>
+                        <th>Points</th>
+                        <th>Braille</th>
+                        <th>Caractère</th>
+                        <th>Points</th>
+                        <th>Braille</th>
+                    </tr>
+                </thead>
+                <tbody id="braillePunctuationTableBody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        // Braille alphabet mapping (French unified braille)
+        const brailleAlphabet = {
+            // Lettres de base
+            'a': [1], 'b': [1,2], 'c': [1,4], 'd': [1,4,5], 'e': [1,5],
+            'f': [1,2,4], 'g': [1,2,4,5], 'h': [1,2,5], 'i': [2,4], 'j': [2,4,5],
+            'k': [1,3], 'l': [1,2,3], 'm': [1,3,4], 'n': [1,3,4,5], 'o': [1,3,5],
+            'p': [1,2,3,4], 'q': [1,2,3,4,5], 'r': [1,2,3,5], 's': [2,3,4], 't': [2,3,4,5],
+            'u': [1,3,6], 'v': [1,2,3,6], 'w': [2,4,5,6], 'x': [1,3,4,6], 'y': [1,3,4,5,6],
+            'z': [1,3,5,6],
+            
+            // Lettres accentuées
+            'à': [1,2,3,5,6], 'â': [1,6], 'é': [1,2,3,4,5,6], 'è': [2,3,4,6], 'ê': [1,2,6],
+            'ë': [1,2,4,6], 'î': [1,4,6], 'ï': [1,2,4,5,6], 'ô': [1,4,5,6], 'ù': [2,3,4,5,6],
+            'û': [1,5,6], 'ü': [1,2,5,6], 'ç': [1,2,3,4,6], 'œ': [2,4,6],
+            
+            // Chiffres (précédés du préfixe numérique point 6)
+            '#': [6], // Préfixe numérique
+            '1': [1,6], '2': [1,2,6], '3': [1,4,6], '4': [1,4,5,6], '5': [1,5,6],
+            '6': [1,2,4,6], '7': [1,2,4,5,6], '8': [1,2,5,6], '9': [2,4,6], '0': [2,4,5,6],
+            
+            // Ponctuation
+            '.': [2,5,6], ',': [2], ';': [2,3], ':': [2,5], '?': [2,6], '!': [2,3,5],
+            '"': [2,3,5,6], '(': [2,3,6], ')': [3,5,6], '-': [3,6], '\'': [3],
+            '/': [3,4], '*': [3,5], '+': [2,3,5], '=': [2,3,5,6],
+            
+            // Caractères spéciaux
+            ' ': [], // Espace
+            'MAJ': [3,6] // Majuscule (préfixe)
+        };
+        
+        // Reverse mapping: dots pattern to letter
+        const dotsToLetter = {};
+        for (const [letter, dots] of Object.entries(brailleAlphabet)) {
+            const key = dots.sort((a, b) => a - b).join(',');
+            dotsToLetter[key] = letter;
+        }
+        
+        // Text-to-speech function
+        function speakLetter(letter) {
+            if ('speechSynthesis' in window) {
+                const utterance = new SpeechSynthesisUtterance(letter);
+                utterance.lang = 'fr-FR';
+                utterance.rate = 1;
+                utterance.pitch = 1;
+                utterance.volume = 1;
+                speechSynthesis.cancel(); // Cancel any ongoing speech
+                speechSynthesis.speak(utterance);
+            }
+        }
+        
+        function createMiniBrailleCell(dots) {
+            const cell = document.createElement('div');
+            cell.className = 'braille-mini-cell';
+            
+            for (let i = 1; i <= 6; i++) {
+                const dot = document.createElement('div');
+                dot.className = 'braille-mini-dot';
+                if (dots.includes(i)) {
+                    dot.classList.add('active');
+                }
+                const col = i > 3 ? 2 : 1;
+                const row = i > 3 ? i - 3 : i;
+                dot.style.gridColumn = col;
+                dot.style.gridRow = row;
+                cell.appendChild(dot);
+            }
+            
+            return cell;
+        }
+        
+        function populateBrailleTable() {
+            // Lettres de base a-z
+            const tbody = document.getElementById('brailleTableBody');
+            const letters = 'abcdefghijklmnopqrstuvwxyz'.split('');
+            let rows = Math.ceil(letters.length / 3);
+            
+            for (let i = 0; i < rows; i++) {
+                const tr = document.createElement('tr');
+                
+                for (let j = 0; j < 3; j++) {
+                    const index = i * 3 + j;
+                    if (index < letters.length) {
+                        const letter = letters[index];
+                        const dots = brailleAlphabet[letter];
+                        
+                        const tdLetter = document.createElement('td');
+                        tdLetter.textContent = letter.toUpperCase();
+                        tdLetter.style.fontWeight = 'bold';
+                        tr.appendChild(tdLetter);
+                        
+                        const tdDots = document.createElement('td');
+                        tdDots.textContent = dots.join(',');
+                        tr.appendChild(tdDots);
+                        
+                        const tdBraille = document.createElement('td');
+                        tdBraille.appendChild(createMiniBrailleCell(dots));
+                        tr.appendChild(tdBraille);
+                    } else {
+                        for (let k = 0; k < 3; k++) {
+                            tr.appendChild(document.createElement('td'));
+                        }
+                    }
+                }
+                
+                tbody.appendChild(tr);
+            }
+            
+            // Lettres accentuées
+            const accentBody = document.getElementById('brailleAccentTableBody');
+            const accentLetters = ['à', 'â', 'é', 'è', 'ê', 'ë', 'î', 'ï', 'ô', 'ù', 'û', 'ü', 'ç', 'œ'];
+            rows = Math.ceil(accentLetters.length / 3);
+            
+            for (let i = 0; i < rows; i++) {
+                const tr = document.createElement('tr');
+                
+                for (let j = 0; j < 3; j++) {
+                    const index = i * 3 + j;
+                    if (index < accentLetters.length) {
+                        const letter = accentLetters[index];
+                        const dots = brailleAlphabet[letter];
+                        
+                        const tdLetter = document.createElement('td');
+                        tdLetter.textContent = letter;
+                        tdLetter.style.fontWeight = 'bold';
+                        tr.appendChild(tdLetter);
+                        
+                        const tdDots = document.createElement('td');
+                        tdDots.textContent = dots.join(',');
+                        tr.appendChild(tdDots);
+                        
+                        const tdBraille = document.createElement('td');
+                        tdBraille.appendChild(createMiniBrailleCell(dots));
+                        tr.appendChild(tdBraille);
+                    } else {
+                        for (let k = 0; k < 3; k++) {
+                            tr.appendChild(document.createElement('td'));
+                        }
+                    }
+                }
+                
+                accentBody.appendChild(tr);
+            }
+            
+            // Chiffres
+            const numberBody = document.getElementById('brailleNumberTableBody');
+            const numbers = ['#', '1', '2', '3', '4', '5', '6', '7', '8', '9', '0'];
+            rows = Math.ceil(numbers.length / 3);
+            
+            for (let i = 0; i < rows; i++) {
+                const tr = document.createElement('tr');
+                
+                for (let j = 0; j < 3; j++) {
+                    const index = i * 3 + j;
+                    if (index < numbers.length) {
+                        const num = numbers[index];
+                        const dots = brailleAlphabet[num];
+                        
+                        const tdNum = document.createElement('td');
+                        tdNum.textContent = num === '#' ? '# (préfixe)' : num;
+                        tdNum.style.fontWeight = 'bold';
+                        tr.appendChild(tdNum);
+                        
+                        const tdDots = document.createElement('td');
+                        tdDots.textContent = dots.join(',');
+                        tr.appendChild(tdDots);
+                        
+                        const tdBraille = document.createElement('td');
+                        tdBraille.appendChild(createMiniBrailleCell(dots));
+                        tr.appendChild(tdBraille);
+                    } else {
+                        for (let k = 0; k < 3; k++) {
+                            tr.appendChild(document.createElement('td'));
+                        }
+                    }
+                }
+                
+                numberBody.appendChild(tr);
+            }
+            
+            // Ponctuation
+            const punctBody = document.getElementById('braillePunctuationTableBody');
+            const punctuation = ['.', ',', ';', ':', '?', '!', '"', '(', ')', '-', '\'', '/', '*', '+', '=', 'MAJ'];
+            rows = Math.ceil(punctuation.length / 3);
+            
+            for (let i = 0; i < rows; i++) {
+                const tr = document.createElement('tr');
+                
+                for (let j = 0; j < 3; j++) {
+                    const index = i * 3 + j;
+                    if (index < punctuation.length) {
+                        const punct = punctuation[index];
+                        const dots = brailleAlphabet[punct];
+                        
+                        const tdPunct = document.createElement('td');
+                        tdPunct.textContent = punct === 'MAJ' ? 'MAJ (préfixe)' : punct;
+                        tdPunct.style.fontWeight = 'bold';
+                        tr.appendChild(tdPunct);
+                        
+                        const tdDots = document.createElement('td');
+                        tdDots.textContent = dots.join(',');
+                        tr.appendChild(tdDots);
+                        
+                        const tdBraille = document.createElement('td');
+                        tdBraille.appendChild(createMiniBrailleCell(dots));
+                        tr.appendChild(tdBraille);
+                    } else {
+                        for (let k = 0; k < 3; k++) {
+                            tr.appendChild(document.createElement('td'));
+                        }
+                    }
+                }
+                
+                punctBody.appendChild(tr);
+            }
+        }
+        
+        document.addEventListener('DOMContentLoaded', function() {
+            populateBrailleTable();
+            const dotMap = {
+                'f': 'dot1',
+                'd': 'dot2',
+                's': 'dot3',
+                'j': 'dot4',
+                'k': 'dot5',
+                'l': 'dot6'
+            };
+            
+            const keyElements = {
+                'f': document.getElementById('key-f'),
+                'd': document.getElementById('key-d'),
+                's': document.getElementById('key-s'),
+                'j': document.getElementById('key-j'),
+                'k': document.getElementById('key-k'),
+                'l': document.getElementById('key-l'),
+                ' ': document.getElementById('key-space'),
+                'enter': document.getElementById('key-enter')
+            };
+            
+            const brailleOutput = document.getElementById('brailleOutput');
+            let activeDots = new Set();
+            let currentLine = null;
+            const MAX_CHARS_PER_LINE = 30;
+            const WARNING_THRESHOLD = 25;
+            
+            // Create audio context for beep sound
+            let audioContext = null;
+            
+            function initAudio() {
+                if (!audioContext) {
+                    audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                }
+            }
+            
+            function playBeep() {
+                initAudio();
+                const oscillator = audioContext.createOscillator();
+                const gainNode = audioContext.createGain();
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(audioContext.destination);
+                
+                oscillator.frequency.value = 800;
+                oscillator.type = 'sine';
+                
+                gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.2);
+                
+                oscillator.start(audioContext.currentTime);
+                oscillator.stop(audioContext.currentTime + 0.2);
+            }
+            
+            function createNewLine() {
+                const line = document.createElement('div');
+                line.className = 'braille-line';
+                line.dataset.charCount = '0';
+                brailleOutput.appendChild(line);
+                
+                // Auto-scroll to the new line with better positioning
+                setTimeout(() => {
+                    line.scrollIntoView({ behavior: 'smooth', block: 'start', inline: 'nearest' });
+                }, 50);
+                
+                return line;
+            }
+            
+            currentLine = createNewLine();
+            
+            function updateCurrentCell() {
+                Object.values(dotMap).forEach(dotId => {
+                    document.getElementById(dotId).classList.remove('active');
+                });
+                
+                activeDots.forEach(key => {
+                    const dotId = dotMap[key];
+                    if (dotId) {
+                        document.getElementById(dotId).classList.add('active');
+                    }
+                });
+            }
+            
+            function createBrailleCharacter() {
+                const cell = document.createElement('div');
+                cell.className = 'braille-cell';
+                const dotsOrder = [1, 2, 3, 4, 5, 6];
+                
+                for (let i = 0; i < dotsOrder.length; i++) {
+                    const dot = document.createElement('div');
+                    dot.className = 'dot';
+                    
+                    const dotNum = dotsOrder[i];
+                    const col = dotNum > 3 ? 2 : 1;
+                    const row = dotNum > 3 ? dotNum - 3 : dotNum;
+                    
+                    dot.style.gridColumn = col;
+                    dot.style.gridRow = row;
+                    
+                    for (const [key, dotId] of Object.entries(dotMap)) {
+                        if (dotId === `dot${dotNum}` && activeDots.has(key)) {
+                            dot.classList.add('active');
+                            break;
+                        }
+                    }
+                    
+                    cell.appendChild(dot);
+                }
+                
+                cell.style.display = 'grid';
+                cell.style.gridTemplateColumns = '1fr 1fr';
+                cell.style.gridTemplateRows = 'repeat(3, 1fr)';
+                cell.style.gap = '2.6mm';
+                cell.style.width = '5mm';
+                cell.style.height = '10mm';
+                
+                return cell;
+            }
+            
+            function handleKeyDown(event) {
+                const key = event.key.toLowerCase();
+                
+                if (key === 'enter') {
+                    event.preventDefault();
+                    currentLine = createNewLine();
+                    if (keyElements['enter']) {
+                        keyElements['enter'].classList.add('active');
+                    }
+                    return;
+                }
+                
+                if (key === ' ') {
+                    event.preventDefault();
+                    const charCount = parseInt(currentLine.dataset.charCount || '0');
+                    if (charCount < MAX_CHARS_PER_LINE) {
+                        const spaceElement = document.createElement('div');
+                        spaceElement.style.width = '7.46mm';
+                        spaceElement.style.display = 'inline-block';
+                        currentLine.appendChild(spaceElement);
+                        currentLine.dataset.charCount = charCount + 1;
+                        
+                        // Check if we need to play warning beep
+                        if (charCount + 1 === WARNING_THRESHOLD) {
+                            playBeep();
+                        }
+                    }
+                    if (keyElements[key]) {
+                        keyElements[key].classList.add('active');
+                    }
+                    return;
+                }
+                
+                if (Object.keys(dotMap).includes(key)) {
+                    event.preventDefault();
+                    activeDots.add(key);
+                    
+                    if (keyElements[key]) {
+                        keyElements[key].classList.add('active');
+                    }
+                    
+                    updateCurrentCell();
+                }
+            }
+            
+            function handleKeyUp(event) {
+                const key = event.key.toLowerCase();
+                
+                if (key === 'enter' || key === ' ' || Object.keys(dotMap).includes(key)) {
+                    event.preventDefault();
+                    
+                    if (key === 'enter' && keyElements['enter']) {
+                        keyElements['enter'].classList.remove('active');
+                    } else if (keyElements[key]) {
+                        keyElements[key].classList.remove('active');
+                    }
+                    
+                    if (key !== ' ' && key !== 'enter' && activeDots.size > 0 && [...activeDots].every(k => !document.hasFocus() || !keyElements[k].classList.contains('active'))) {
+                        const charCount = parseInt(currentLine.dataset.charCount || '0');
+                        if (charCount < MAX_CHARS_PER_LINE) {
+                            currentLine.appendChild(createBrailleCharacter());
+                            currentLine.dataset.charCount = charCount + 1;
+                            
+                            // Auto-scroll to keep current line visible with better positioning
+                            currentLine.scrollIntoView({ behavior: 'smooth', block: 'start', inline: 'nearest' });
+                            
+                            // Check if we need to play warning beep
+                            if (charCount + 1 === WARNING_THRESHOLD) {
+                                playBeep();
+                            }
+                            
+                            // Convert active dots to letter and speak it
+                            const dotsArray = [];
+                            activeDots.forEach(k => {
+                                const dotId = dotMap[k];
+                                const dotNum = parseInt(dotId.replace('dot', ''));
+                                dotsArray.push(dotNum);
+                            });
+                            const dotsKey = dotsArray.sort((a, b) => a - b).join(',');
+                            const letter = dotsToLetter[dotsKey];
+                            if (letter) {
+                                speakLetter(letter);
+                            }
+                        }
+                        activeDots.clear();
+                        updateCurrentCell();
+                    }
+                }
+            }
+            
+            document.addEventListener('keydown', handleKeyDown);
+            document.addEventListener('keyup', handleKeyUp);
+        });
+    </script>
+</body>
+</html>
